@@ -4,6 +4,7 @@ on:
   workflow_call:
     inputs:
       path:
+        description: 'Directory from which to run Cargo; its workspace is cached'
         required: false
         type: string
         default: './'
@@ -55,16 +56,16 @@ jobs:
       run: |
         rustup toolchain install "${{ inputs.rust-version }}" --profile minimal --component rustfmt
         rustup default "${{ inputs.rust-version }}"
+    - name: Find Cargo workspace
+      id: cargo-workspace
+      run: |
+        manifest=$(cargo locate-project --workspace --message-format plain)
+        echo "path=$(dirname "$manifest")" >> "$GITHUB_OUTPUT"
     - uses: Swatinem/rust-cache@9d47c6ad4b02e050fd481d890b2ea34778fd09d6 # v2
       env:
         ZPR_CICD_RO_TOKEN: ${{ secrets.ZPR_CICD_RO_TOKEN }}
       with:
-        workspaces: |
-          adapter/ph
-          adapter/cli
-          zpr-ext
-          cslab
-          cbpf-rs
+        workspaces: ${{ steps.cargo-workspace.outputs.path }}
 
     - name: Setup Git credentials
       timeout-minutes: 1
